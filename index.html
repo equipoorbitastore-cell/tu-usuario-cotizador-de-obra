@@ -229,7 +229,24 @@ nav button.on svg{stroke:var(--pri);fill:var(--tint)}
 .seg button{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font:700 16px Barlow;color:var(--ink);cursor:pointer}
 .seg button.on.c{background:var(--grn);border-color:var(--grn);color:#fff}
 .seg button.on.g{background:var(--red);border-color:var(--red);color:#fff}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700;z-index:9}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700;z-index:30}
+#wel{position:fixed;inset:0;z-index:15;background:var(--bg);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 0 calc(env(safe-area-inset-bottom,0px) + 24px)}
+#wel .hero{min-height:170px}
+#wel .hero h1{font:700 clamp(30px,8.5vw,40px)/1.05 "Barlow Condensed";margin:2px 0 8px;color:#fff}
+#wel .hero p{margin:0;font-size:15px;opacity:.92;line-height:1.35}
+.wtag{display:inline-block;background:rgba(255,255,255,.18);border-radius:99px;padding:3px 10px;font-weight:700;font-size:13px}
+.wofs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
+.wofs button{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;border:2px solid var(--line);background:var(--card);font:700 14px Barlow;color:var(--mut);cursor:pointer;text-align:left}
+.wofs button .ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none}
+.wofs button .ic svg{width:19px;height:19px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wofs button.on{color:var(--ink)}
+.wofs button .ck{margin-left:auto;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex:none}
+.wofs button.on .ck{background:var(--pri);border-color:var(--pri);box-shadow:inset 0 0 0 3px var(--card)}
+.wlink{display:block;width:100%;background:none;border:0;color:var(--pri);font:700 15px Barlow;padding:12px;cursor:pointer}
+.exbar{display:flex;align-items:center;gap:10px;background:var(--tint);border-radius:16px;padding:12px 14px;margin-bottom:14px}
+.exbar p{margin:0;font-size:14px;flex:1;line-height:1.3}
+.exbar .btn{flex:none}
+.bkrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 details summary{cursor:pointer;font-weight:700;padding:6px 0}
 </style>
 
@@ -265,7 +282,7 @@ function demo(){
    {id:uid(),nombre:"Fachada Martínez",cliente:"Luis Martínez",tel:"315 555 9876",estado:"Cotizada",fecha:"2026-12-03",partidas:[{pid:P("Repello / revoque / pañete"),cant:40},{pid:P("Pintura de muros"),cant:40}],movs:[]}]};
 }
 let S;try{S=JSON.parse(localStorage.getItem("cotizador-obra-v2"))}catch(e){}
-if(!S||!S.cfg)S=demo();
+let NUEVO=false;if(!S||!S.cfg){S=demo();NUEVO=true}
 S.precios.forEach(p=>{if(!p.of)p.of="General";if(!p.gr)p.gr=GRUPOS_D[p.nombre]||"Otros"});
 const norm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const sinPrecio=p=>!(+p.mo||+p.mat);
@@ -300,11 +317,12 @@ function inicio(){
   const act=S.obras.filter(o=>o.estado==="Aprobada"||o.estado==="En curso"||o.estado==="Terminada");
   const T=act.map(calc).reduce((a,c)=>({porc:a.porc+c.porc,caja:a.caja+c.caja,gp:a.gp+c.gp}),{porc:0,caja:0,gp:0});
   const pend=S.obras.filter(o=>o.estado==="Cotizada").length;
-  app.innerHTML=(S.ejemplo?`<p class="note" style="margin-top:0">Datos de ejemplo para que veas cómo funciona. Bórralos en Ajustes.</p>`:"")+
+  const viejaCopia=!S.ejemplo&&S.obras.length&&(!S.ultCopia||(Date.now()-new Date(S.ultCopia))>14*864e5);
+  app.innerHTML=(S.ejemplo?`<div class="exbar"><p><b>Estás viendo un ejemplo.</b><br>Mira cómo funciona y luego empieza con tus datos.</p><button class="btn sm" data-act="welcome">Empezar</button></div>`:viejaCopia?`<div class="exbar"><p><b>Guarda una copia de seguridad.</b><br>Por si cambias o pierdes el celular.</p><button class="btn sm" data-act="gocopia">Guardar</button></div>`:"")+
   `<div class="hero"><div class="txt"><div class="hl">Te deben en total</div><div class="hb">${money(T.porc)}</div><div class="hs">${act.length} obra${act.length===1?"":"s"} activa${act.length===1?"":"s"} · ${pend} cotización${pend===1?"":"es"} por responder</div></div>${WORKER}</div>
   <div class="grid2"><div class="card"><div class="lab">Caja de tus obras</div><div class="num ${T.caja<0?"neg":"pos"}">${money(T.caja)}</div></div><div class="card"><div class="lab">Ganancia prevista</div><div class="num">${money(T.gp)}</div></div></div>
   <div class="sec"><h2>Tus oficios</h2><button data-tab="precios">Ver precios</button></div>
-  <div class="ofi">${OFI_UI.slice(0,4).map(([n,c,b,ic])=>`<button data-ofi="${n}"><span class="ic" style="background:light-dark(${b},${c}33)"><svg viewBox="0 0 24 24" style="stroke:${c}">${ic}</svg></span>${n}</button>`).join("")}</div>
+  <div class="ofi">${(OFI_UI.slice(0,4).filter(u=>S.precios.some(x=>x.of===u[0])).length?OFI_UI.slice(0,4).filter(u=>S.precios.some(x=>x.of===u[0])):OFI_UI.slice(0,4)).map(([n,c,b,ic])=>`<button data-ofi="${n}"><span class="ic" style="background:light-dark(${b},${c}33)"><svg viewBox="0 0 24 24" style="stroke:${c}">${ic}</svg></span>${n}</button>`).join("")}</div>
   <p style="margin:18px 0 4px"><button class="btn w" data-act="nueva">+ Nueva cotización</button></p>
   <div class="sec"><h2>Tus obras</h2><button data-tab="obras">Ver todas</button></div>
   <div class="list">${S.obras.map(obraItem).join("")||`<div class="card note">Aún no tienes obras. Toca "Nueva cotización".</div>`}</div>`;
@@ -477,6 +495,9 @@ function ajustes(){
   ${F("validez","Validez de la cotización (días)","number","pct")}
   <div class="fld"><label for="c_notas">Condiciones que salen en la cotización</label><textarea id="c_notas" data-cfg="notas" data-card="pct" rows="3">${esc(c.notas||"")}</textarea></div>
   <div style="margin-top:12px">${B("pct")}</div></div>
+  <div class="card" id="copia"><h2 class="ch">Copia de seguridad</h2><p class="note" style="margin:0">Tus datos se guardan solo en este celular. Guarda una copia y envíatela por WhatsApp o correo. Si cambias de celular, la recuperas aquí.</p>
+  <p class="note" style="margin:8px 0 0" id="ucopia">${S.ultCopia?"Última copia: "+fechaTxt(S.ultCopia):"Todavía no has guardado ninguna copia."}</p>
+  <div class="bkrow"><button class="btn" data-act="exportar">Guardar copia</button><button class="btn o" data-act="importar">Recuperar copia</button></div></div>
   <div class="card" style="box-shadow:none;border:1.5px solid color-mix(in srgb,var(--red) 35%,transparent)"><h2 class="ch" style="color:var(--red)">Zona de peligro</h2><p class="note">Borra todas tus obras, cobros y gastos. Tus precios y datos se quedan. No se puede deshacer.</p>
   <div class="fld"><label for="conf">Escribe BORRAR para confirmar</label><input id="conf" autocomplete="off"></div><p style="margin:10px 0 0"><button class="btn del w" data-act="wipe">Borrar mis obras</button></p></div>`;
 }
@@ -523,6 +544,15 @@ document.addEventListener("click",e=>{
   if(a==="addp"){return editTrabajo(null)}
   if(a==="srch"){view.srch=!view.srch;if(!view.srch)view.q="";return render()}
   if(a==="savecfg"){const keys=d.card==="neg"?["negocio","nombre","tel","ciudad","pais"]:["desp","imp","gan","validez","notas"];keys.forEach(k=>S.cfg[k]=view.draft[k]);save();view.dirty[d.card]=false;t.disabled=true;t.className="btn w savebtn saved just";t.textContent="✓ Guardado";toast("Cambios guardados");return}
+  if(a==="welcome"){return bienvenida()}
+  if(a==="gocopia"){view={tab:"ajustes",obra:null,sub:"cot"};render();setTimeout(()=>document.getElementById("copia")?.scrollIntoView({behavior:"smooth",block:"center"}),80);return}
+  if(a==="exportar"){return exportar()}
+  if(a==="importar"){view.impDesde="ajustes";return elegirArchivo()}
+  if(a==="impok"){const d=view.impData;closeSheet();return aplicarCopia(d)}
+  if(a==="wofi"){t.classList.toggle("on");return}
+  if(a==="wstart"){const v=id=>document.getElementById(id).value.trim();const ofs=[...document.querySelectorAll(".wofs button.on")].map(b=>b.dataset.n);S=fresh({nombre:v("w_nom"),negocio:v("w_neg"),tel:v("w_tel"),pais:document.getElementById("w_pais").value,ofs:ofs.length?ofs:OFICIOS});save();cerrarBienvenida();view={tab:"inicio",obra:null,sub:"cot"};render();return toast("¡Listo! Ahora ponle precio a tus trabajos")}
+  if(a==="wdemo"){S=demo();save();cerrarBienvenida();view={tab:"inicio",obra:null,sub:"cot"};return render()}
+  if(a==="wimp"){view.impDesde="wel";return elegirArchivo()}
   if(a==="wipe"){if(document.getElementById("conf").value.trim()!=="BORRAR")return toast("Escribe BORRAR");S.obras=[];S.ejemplo=false;save();toast("Obras borradas");view={tab:"inicio",obra:null,sub:"cot"};return render()}
 });
 function openEdit(o){
@@ -545,7 +575,44 @@ document.addEventListener("input",e=>{
   if(d.cfg){const k=d.cfg;view.draft[k]=t.type==="number"?(parseFloat(t.value)||0):t.value;const ej=document.getElementById("ej");if(ej&&k==="pais")ej.textContent=moneyIn(view.draft.pais,1250000);if(!view.dirty[d.card]){view.dirty[d.card]=true;const b=document.querySelector(`.savebtn[data-card="${d.card}"]`);if(b){b.disabled=false;b.className="btn w savebtn dirty";b.textContent="Guardar cambios"}}return}
 });
 document.addEventListener("change",e=>{if(e.target.id==="e_u")edPreview();if(e.target.id==="e_of"){view.ed.of=e.target.value;const gs=gruposDe(e.target.value);document.getElementById("e_gr").innerHTML=grOpts(e.target.value,gs[0]||"__new");document.getElementById("e_ngw").hidden=!!gs.length}if(e.target.id==="e_gr"){document.getElementById("e_ngw").hidden=e.target.value!=="__new";if(e.target.value==="__new")document.getElementById("e_ng").focus()}if(e.target.id==="c_pais"){e.target.dispatchEvent(new Event("input",{bubbles:true}))}if(e.target.id==="est"){const o=S.obras.find(x=>x.id===view.obra);o.estado=e.target.value;save();toast("Estado: "+o.estado)}if(e.target.dataset.q!==undefined)render()});
+const PAIS_COD={CO:"Colombia",MX:"México",PE:"Perú",CL:"Chile",AR:"Argentina",EC:"Ecuador",BO:"Bolivia",PY:"Paraguay",UY:"Uruguay",VE:"Venezuela",GT:"Guatemala",HN:"Honduras",SV:"El Salvador",NI:"Nicaragua",CR:"Costa Rica",PA:"Panamá",DO:"República Dominicana",PR:"Puerto Rico",ES:"España",US:"Estados Unidos"};
+function paisAuto(){const ls=navigator.languages||[navigator.language||""];for(const l of ls){const m=String(l).split("-")[1];if(m&&PAIS_COD[m.toUpperCase()])return PAIS_COD[m.toUpperCase()]}return "Colombia"}
+function fechaTxt(f){const d=new Date(f+"T12:00:00");return isNaN(d)?f:d.toLocaleDateString("es",{day:"numeric",month:"long",year:"numeric"})}
+function fresh(d){return {ejemplo:false,seq:0,cfg:{negocio:d.negocio,nombre:d.nombre,tel:d.tel,ciudad:"",pais:d.pais,desp:5,imp:5,gan:10,validez:15,notas:"Anticipo del 50% para iniciar y saldo al terminar."},
+  precios:TRABAJOS.filter(t=>t[0]==="General"||d.ofs.includes(t[0])).map(t=>({id:uid(),of:t[0],gr:GRUPOS_D[t[1]]||"Otros",nombre:t[1],und:t[2],mo:0,mat:0})),obras:[]}}
+function bienvenida(){closeSheet();let w=document.getElementById("wel");if(!w){w=document.createElement("div");w.id="wel";document.body.appendChild(w)}
+  const pa=S.ejemplo||NUEVO?paisAuto():S.cfg.pais;
+  w.innerHTML=`<div class="wrap"><div class="hero"><div class="txt" style="max-width:64%"><span class="wtag">Bienvenido</span><h1>Cotizador de Obra</h1><p>Cotiza en minutos, envía el PDF por WhatsApp y controla lo que te deben.</p></div>${WORKER}</div>
+  <div class="card"><h2 class="ch">Cuéntanos de ti</h2><p class="note" style="margin:0">Sale en tus cotizaciones. Si prefieres, déjalo para luego.</p>
+  <label for="w_nom">Tu nombre</label><input id="w_nom" autocomplete="name" placeholder="Ej: Carlos Pérez">
+  <label for="w_neg">Nombre de tu negocio <span style="font-weight:500">(opcional)</span></label><input id="w_neg" placeholder="Ej: Construcciones Pérez">
+  <label for="w_tel">Tu WhatsApp <span style="font-weight:500">(opcional)</span></label><input id="w_tel" type="tel" autocomplete="tel" placeholder="Ej: 300 555 0101">
+  <label for="w_pais">País (define tu moneda)</label><select id="w_pais">${Object.keys(PAISES).map(p=>`<option ${p===pa?"selected":""}>${p}</option>`).join("")}</select>
+  <label>¿Qué trabajos haces?</label><div class="wofs">${OFI_UI.slice(0,4).map(([n,c,b,ic])=>`<button type="button" class="on" data-act="wofi" data-n="${n}"><span class="ic" style="background:light-dark(${b},${c}33)"><svg viewBox="0 0 24 24" style="stroke:${c}">${ic}</svg></span>${n}<span class="ck"></span></button>`).join("")}</div>
+  <p class="note" style="margin:8px 0 0">Te dejamos una lista de trabajos lista para que solo le pongas tus precios.</p>
+  <p style="margin:16px 0 0"><button class="btn w" data-act="wstart">Empezar</button></p></div>
+  <button class="btn o w" data-act="wdemo">Ver un ejemplo primero</button>
+  <button class="wlink" data-act="wimp">Ya tengo una copia de seguridad</button>
+  <p class="note" style="text-align:center;margin:0">Todo se puede cambiar después en Ajustes.</p></div>`;
+  w.hidden=false;w.scrollTop=0;document.body.classList.add("noscroll")}
+function cerrarBienvenida(){const w=document.getElementById("wel");if(w){w.hidden=true;w.innerHTML=""}document.body.classList.remove("noscroll");NUEVO=false}
+async function exportar(){const data=JSON.stringify({app:"cotizador-obra",v:2,fecha:hoy(),datos:S});const nom="copia-cotizador-"+hoy();
+  const fs=[new File([data],nom+".json",{type:"application/json"}),new File([data],nom+".txt",{type:"text/plain"})];
+  for(const f of fs){try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Copia Cotizador de Obra",text:"Copia de seguridad del Cotizador de Obra ("+fechaTxt(hoy())+"). Guárdala, la necesitas si cambias de celular."});return marcarCopia()}}catch(e){if(e.name==="AbortError")return}}
+  const a=document.createElement("a");a.href=URL.createObjectURL(fs[0]);a.download=fs[0].name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);marcarCopia();toast("Copia descargada")}
+function marcarCopia(){S.ultCopia=hoy();save();const u=document.getElementById("ucopia");if(u)u.textContent="Última copia: "+fechaTxt(S.ultCopia)+" ✓"}
+function elegirArchivo(){let i=document.getElementById("impf");if(!i){i=document.createElement("input");i.type="file";i.id="impf";i.accept=".json,.txt,application/json,text/plain";i.hidden=true;document.body.appendChild(i);i.onchange=()=>{const f=i.files[0];i.value="";if(f)leerCopia(f)}}i.click()}
+function leerCopia(f){const r=new FileReader();r.onload=()=>{let j;try{j=JSON.parse(r.result)}catch(e){return toast("Ese archivo no es una copia del Cotizador")}const d=j&&j.datos?j.datos:j;
+  if(!d||!d.cfg||!Array.isArray(d.precios)||!Array.isArray(d.obras))return toast("Ese archivo no es una copia del Cotizador");
+  if(view.impDesde==="wel")return aplicarCopia(d);
+  view.impData=d;view.sheet="imp";openSheet(`<div class="shh"><h2>Recuperar copia</h2><button class="x" data-act="shclose" aria-label="Cerrar">×</button></div>
+  <p style="margin:4px 0 0">Copia${j.fecha?" del <b>"+esc(fechaTxt(j.fecha))+"</b>":""}: <b>${d.obras.length}</b> obra${d.obras.length===1?"":"s"} y <b>${d.precios.length}</b> trabajos en tu lista.</p>
+  <p class="note">Esto reemplaza todo lo que hay ahora en este celular.</p>
+  <div class="bkrow"><button class="btn o" data-act="shclose">Cancelar</button><button class="btn" data-act="impok">Sí, recuperar</button></div>`)};r.readAsText(f)}
+function aplicarCopia(d){d.ejemplo=false;try{localStorage.setItem("cotizador-obra-v2",JSON.stringify(d));sessionStorage.setItem("cot-rec","1")}catch(e){return toast("No se pudo recuperar la copia")}location.reload()}
 render();
+if(NUEVO)bienvenida();
+try{if(sessionStorage.getItem("cot-rec")){sessionStorage.removeItem("cot-rec");toast("Copia recuperada ✓")}}catch(e){}
 }
 </script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
