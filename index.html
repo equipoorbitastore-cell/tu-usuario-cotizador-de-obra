@@ -259,6 +259,13 @@ nav button.on svg{stroke:var(--pri);fill:var(--tint)}
 .instok .big{width:72px;height:72px;border-radius:22px;background:var(--grn);display:grid;place-items:center;margin:4px auto 12px}
 .instok .big svg{width:40px;height:40px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .instok h2{font-size:26px;margin:0 0 6px}
+.ipbar{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin:18px 4px 8px}
+.ipbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--pri),#5b8cff);transition:width .25s linear}
+.ipct{font:700 28px "Barlow Condensed";color:var(--pri)}
+.instok .big.load{background:var(--pri);animation:ipulse 1.2s ease-in-out infinite}
+@keyframes ipulse{50%{transform:scale(.92)}}
+.instok .big.done{animation:ipop .45s ease-out}
+@keyframes ipop{0%{transform:scale(.5)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
 .steps{margin:10px 0 0;padding-left:22px}.steps li{margin:6px 0}
 .bkrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 details summary{cursor:pointer;font-weight:700;padding:6px 0}
@@ -542,7 +549,7 @@ document.addEventListener("click",e=>{
   if(a==="pick"){return openPicker()}
   if(a==="saveexit"){if(save()){toast("Cotización guardada");view.obra=null;view.add=false;return render()}return toast("No se pudo guardar. Revisa el espacio de tu celular")}
   if(a==="pknew"){return editTrabajo(null,true)}
-  if(a==="shclose"){if(view.sheet==="ed"&&view.ed&&view.ed.fromPick===true){return openPicker()}const wasPk=view.sheet==="pk";closeSheet();if(wasPk&&view.add&&!pr(view.lastp)){view.add=false;render()}return}
+  if(a==="shclose"){if(view.sheet==="inst"&&instCorriendo)return;if(view.sheet==="ed"&&view.ed&&view.ed.fromPick===true){return openPicker()}const wasPk=view.sheet==="pk";closeSheet();if(wasPk&&view.add&&!pr(view.lastp)){view.add=false;render()}return}
   if(a==="setprice"){return editTrabajo(view.lastp,"panel")}
   if(a==="sinp"){view.sinp=!view.sinp;return render()}
   if(a==="edsave"){const e=view.ed;const nombre=document.getElementById("e_n").value.trim();if(!nombre)return toast("Escribe el nombre del trabajo");let gr=document.getElementById("e_gr").value;if(gr==="__new")gr=document.getElementById("e_ng").value.trim();if(!gr)return toast("Escribe el nombre del grupo");edPreview();const of=document.getElementById("e_of").value;let p=e.id?S.precios.find(x=>x.id===e.id):null;if(!p){p={id:uid()};S.precios.push(p)}Object.assign(p,{of,gr,nombre,und:e.und,mo:e.mo,mat:e.mat});save();view.open=view.open||{};view.open[of+"|"+gr]=true;if(e.fromPick){view.lastp=p.id;closeSheet();render();toast("Trabajo creado");return}closeSheet();toast("Trabajo guardado");return render()}
@@ -619,13 +626,19 @@ const esIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platfo
 function instBar(){if(esApp()||yaInst())return "";return `<div class="instbar">${'<span class="ii">'+PHONE+'</span>'}<p><b>Instala la app en tu celular</b><small>Ábrela como cualquier app, sin buscar el link.</small></p><button class="btn sm" data-act="instalar">Instalar</button></div>`}
 function quitarBarras(){document.querySelectorAll(".instbar").forEach(b=>b.remove())}
 async function instalar(){
-  if(promptInst){const e=promptInst;promptInst=null;e.prompt();try{const r=await e.userChoice;if(r.outcome==="accepted")return}catch(x){}return}
+  if(promptInst){const e=promptInst;promptInst=null;e.prompt();try{const r=await e.userChoice;if(r.outcome==="accepted")return instalada()}catch(x){}return}
   view.sheet="inst";
   const pasos=esIOS()?`<li>Toca el botón <b>Compartir</b> (el cuadro con la flecha hacia arriba) abajo en Safari.</li><li>Elige <b>Agregar a inicio</b>.</li><li>Toca <b>Agregar</b>.</li>`
    :`<li>Toca los <b>3 puntitos ⋮</b> arriba a la derecha de Chrome.</li><li>Elige <b>Instalar app</b> o <b>Agregar a pantalla principal</b>.</li><li>Toca <b>Instalar</b>.</li>`;
   openSheet(`<div class="shh"><h2>Instalar la app</h2><button class="x" data-act="shclose" aria-label="Cerrar">×</button></div><p style="margin:4px 0 0">Así queda con su ícono en tu celular:</p><ol class="steps">${pasos}</ol><p class="note">Si ya la instalaste, búscala en tu pantalla con el ícono azul <b>Cotizador</b>.</p><p style="margin:12px 0 0"><button class="btn w" data-act="instok">Entendido</button></p>`)}
-function instalada(){try{localStorage.setItem("cot-inst","1")}catch(e){}quitarBarras();view.sheet="inst";
-  openSheet(`<div class="instok"><div class="big"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>¡Tu app ya está instalada!</h2><p style="margin:0">Mira la pantalla de tu celular: ahí está el ícono azul <b>Cotizador</b>.</p><p class="note">Desde ahora ábrela desde ese ícono. Tus datos te esperan ahí.</p><p style="margin:14px 0 0"><button class="btn w" data-act="instok">Entendido</button></p></div>`)}
+let instCorriendo=false;
+function instalada(){if(instCorriendo)return;instCorriendo=true;try{localStorage.setItem("cot-inst","1")}catch(e){}quitarBarras();view.sheet="inst";
+  openSheet(`<div class="instok"><div class="big load">${PHONE.replace('viewBox','style="stroke:#fff" viewBox')}</div><h2>Instalando tu app…</h2><p style="margin:0" id="ipmsg">Descargando la app</p><div class="ipbar"><i id="ipb"></i></div><div class="ipct" id="ipc">0%</div><p class="note">No cierres esta pantalla.</p></div>`);
+  const T=7000,t0=Date.now(),msgs=[[0,"Descargando la app"],[35,"Creando el ícono en tu celular"],[75,"Casi listo"]];
+  const tick=()=>{const b=document.getElementById("ipb");if(!b){instCorriendo=false;return}const k=Math.min(1,(Date.now()-t0)/T);const v=Math.round(100*(1-Math.pow(1-k,1.6)));b.style.width=v+"%";document.getElementById("ipc").textContent=v+"%";document.getElementById("ipmsg").textContent=msgs.filter(m=>v>=m[0]).pop()[1];
+    if(k<1)return setTimeout(tick,120);
+    setTimeout(()=>{instCorriendo=false;openSheet(`<div class="instok"><div class="big done"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>¡Tu app ya está instalada!</h2><p style="margin:0">Mira la pantalla de tu celular: ahí está el ícono azul <b>Cotizador</b>.</p><p class="note">Desde ahora ábrela desde ese ícono. Tus datos te esperan ahí.</p><p style="margin:14px 0 0"><button class="btn w" data-act="instok">Entendido</button></p></div>`)},350)};
+  tick()}
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();promptInst=e});
 addEventListener("appinstalled",()=>{promptInst=null;instalada()});
 function cerrarBienvenida(){const w=document.getElementById("wel");if(w){w.hidden=true;w.innerHTML=""}document.body.classList.remove("noscroll");NUEVO=false}
