@@ -236,12 +236,15 @@ nav button.on svg{stroke:var(--pri);fill:var(--tint)}
 #wel .hero p{margin:0;font-size:15px;opacity:.92;line-height:1.35}
 .wtag{display:inline-block;background:rgba(255,255,255,.18);border-radius:99px;padding:3px 10px;font-weight:700;font-size:13px}
 .wofs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
-.wofs button{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;border:2px solid var(--line);background:var(--card);font:700 14px Barlow;color:var(--mut);cursor:pointer;text-align:left}
-.wofs button .ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none}
-.wofs button .ic svg{width:19px;height:19px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.wofs button.on{color:var(--ink)}
-.wofs button .ck{margin-left:auto;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex:none}
-.wofs button.on .ck{background:var(--pri);border-color:var(--pri);box-shadow:inset 0 0 0 3px var(--card)}
+.wofs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;padding:14px 6px 12px;border-radius:16px;border:2px solid var(--line);background:var(--card);font:700 15px/1.15 Barlow;color:var(--mut);cursor:pointer;text-align:center}
+.wofs button .wn{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wofs button .ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex:none}
+.wofs button .ic svg{width:24px;height:24px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wofs button.on{color:var(--ink);border-color:var(--pri);background:var(--tint)}
+.wofs button .ck{position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:6px;border:2px solid var(--line);background:var(--card);display:grid;place-items:center}
+.wofs button .ck svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.wofs button.on .ck svg{opacity:1}
+.wofs button.on .ck{background:var(--pri);border-color:var(--pri)}
 .wlink{display:block;width:100%;background:none;border:0;color:var(--pri);font:700 15px Barlow;padding:12px;cursor:pointer}
 .exbar{display:flex;align-items:center;gap:10px;background:var(--tint);border-radius:16px;padding:12px 14px;margin-bottom:14px}
 .exbar p{margin:0;font-size:14px;flex:1;line-height:1.3}
@@ -588,11 +591,11 @@ function bienvenida(){closeSheet();let w=document.getElementById("wel");if(!w){w
   <label for="w_neg">Nombre de tu negocio <span style="font-weight:500">(opcional)</span></label><input id="w_neg" placeholder="Ej: Construcciones Pérez">
   <label for="w_tel">Tu WhatsApp <span style="font-weight:500">(opcional)</span></label><input id="w_tel" type="tel" autocomplete="tel" placeholder="Ej: 300 555 0101">
   <label for="w_pais">País (define tu moneda)</label><select id="w_pais">${Object.keys(PAISES).map(p=>`<option ${p===pa?"selected":""}>${p}</option>`).join("")}</select>
-  <label>¿Qué trabajos haces?</label><div class="wofs">${OFI_UI.slice(0,4).map(([n,c,b,ic])=>`<button type="button" class="on" data-act="wofi" data-n="${n}"><span class="ic" style="background:light-dark(${b},${c}33)"><svg viewBox="0 0 24 24" style="stroke:${c}">${ic}</svg></span>${n}<span class="ck"></span></button>`).join("")}</div>
-  <p class="note" style="margin:8px 0 0">Te dejamos una lista de trabajos lista para que solo le pongas tus precios.</p>
+  <label>¿Qué trabajos haces?</label><div class="wofs">${OFI_UI.slice(0,4).map(([n,c,b,ic])=>`<button type="button" class="on" data-act="wofi" data-n="${n}"><span class="ic" style="background:light-dark(${b},${c}33)"><svg viewBox="0 0 24 24" style="stroke:${c}">${ic}</svg></span><span class="wn">${n}</span><span class="ck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>`).join("")}</div>
+  <p class="note" style="margin:8px 0 0">Toca para marcar o desmarcar. Te dejamos una lista de trabajos de esos oficios para que solo le pongas tus precios.</p>
   <p style="margin:16px 0 0"><button class="btn w" data-act="wstart">Empezar</button></p></div>
   <button class="btn o w" data-act="wdemo">Ver un ejemplo primero</button>
-  <button class="wlink" data-act="wimp">Ya tengo una copia de seguridad</button>
+  <button class="wlink" data-act="wimp">¿Cambiaste de celular? Recupera tus datos</button>
   <p class="note" style="text-align:center;margin:0">Todo se puede cambiar después en Ajustes.</p></div>`;
   w.hidden=false;w.scrollTop=0;document.body.classList.add("noscroll")}
 function cerrarBienvenida(){const w=document.getElementById("wel");if(w){w.hidden=true;w.innerHTML=""}document.body.classList.remove("noscroll");NUEVO=false}
