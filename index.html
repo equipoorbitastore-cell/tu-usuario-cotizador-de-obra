@@ -294,13 +294,16 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const hoy=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const GRUPOS_D={"Muro de ladrillo o bloque": "Muros y repellos", "Repello / revoque / pañete": "Muros y repellos", "Contrapiso / falso piso": "Concreto y estructura", "Losa de concreto": "Concreto y estructura", "Columna o viga de concreto": "Concreto y estructura", "Demolición de muro": "Demoliciones y escombros", "Retiro de escombros": "Demoliciones y escombros", "Punto eléctrico (salida nueva)": "Salidas y tomas", "Toma / enchufe": "Salidas y tomas", "Interruptor": "Salidas y tomas", "Tablero / centro de carga": "Tableros y protecciones", "Cableado": "Cableado", "Instalar lámpara o luminaria": "Iluminación y equipos", "Ventilador de techo": "Iluminación y equipos", "Revisión y diagnóstico": "Revisiones", "Punto de agua": "Puntos", "Punto de desagüe": "Puntos", "Instalar inodoro": "Aparatos sanitarios", "Instalar lavamanos": "Aparatos sanitarios", "Instalar ducha o grifería": "Aparatos sanitarios", "Calentador / boiler": "Aparatos sanitarios", "Tubería": "Tubería", "Destape de cañería": "Reparaciones", "Piso cerámico": "Pisos y enchapes", "Porcelanato": "Pisos y enchapes", "Enchape de pared": "Pisos y enchapes", "Pintura de muros": "Pintura y estuco", "Estuco / enlucido": "Pintura y estuco", "Cielo raso en drywall": "Cielos y drywall", "Instalar puerta": "Carpintería", "Mueble de cocina": "Carpintería", "Jornal de ayudante": "Mano de obra", "Jornal de oficial": "Mano de obra", "Flete": "Transporte y equipos", "Alquiler de herramienta": "Transporte y equipos"};
-function demo(){
-  const precios=TRABAJOS.map(t=>({id:uid(),of:t[0],gr:GRUPOS_D[t[1]]||"Otros",nombre:t[1],und:t[2],mo:t[3],mat:t[4]}));
+const COP_X={"Colombia":1,"México":222,"Perú":1080,"Chile":4.2,"Argentina":3.3,"Ecuador":4000,"Bolivia":580,"Paraguay":0.53,"Uruguay":100,"Venezuela":27,"Guatemala":520,"Honduras":155,"El Salvador":4000,"Nicaragua":109,"Costa Rica":7.8,"Panamá":4000,"República Dominicana":64,"Puerto Rico":4000,"España":4350,"Estados Unidos":4000};
+function demo(pais){pais=PAISES[pais]?pais:"Colombia";const fx=COP_X[pais]||1;
+  const nice=v=>{if(!v)return 0;v=v/fx;const m=Math.pow(10,Math.floor(Math.log10(v))-1);return Math.round(v/m)*m};
+  const precios=TRABAJOS.map(t=>({id:uid(),of:t[0],gr:GRUPOS_D[t[1]]||"Otros",nombre:t[1],und:t[2],mo:nice(t[3]),mat:nice(t[4])}));
   const P=n=>precios.find(p=>p.nombre===n).id;
-  return {ejemplo:true,cfg:{negocio:"Construcciones Pérez",nombre:"Carlos Pérez",tel:"300 555 0101",ciudad:"Bogotá",pais:"Colombia",desp:5,imp:5,gan:10,validez:15},precios,
+  const D={ejemplo:true,cfg:{negocio:"Construcciones Pérez",nombre:"Carlos Pérez",tel:"300 555 0101",ciudad:"",pais,desp:5,imp:5,gan:10,validez:15},precios,
    obras:[{id:uid(),nombre:"Baño casa Gómez",cliente:"Ana Gómez",tel:"310 555 1234",estado:"En curso",fecha:"2026-11-20",partidas:[{pid:P("Retiro de escombros"),cant:1},{pid:P("Punto de desagüe"),cant:2},{pid:P("Repello / revoque / pañete"),cant:10},{pid:P("Enchape de pared"),cant:18},{pid:P("Piso cerámico"),cant:5},{pid:P("Instalar inodoro"),cant:1}],movs:[{id:uid(),fecha:"2026-11-20",tipo:"cobro",monto:1500000,det:"Anticipo"},{id:uid(),fecha:"2026-11-21",tipo:"gasto",monto:980000,det:"Cerámica y pegante"},{id:uid(),fecha:"2026-11-25",tipo:"gasto",monto:450000,det:"Tubería y accesorios"},{id:uid(),fecha:"2026-11-28",tipo:"gasto",monto:350000,det:"Jornal de ayudante"}]},
    {id:uid(),nombre:"Eléctrico apto 302",cliente:"Marta Ríos",tel:"320 555 4455",estado:"Aprobada",fecha:"2026-12-01",partidas:[{pid:P("Tablero / centro de carga"),cant:1},{pid:P("Punto eléctrico (salida nueva)"),cant:6},{pid:P("Toma / enchufe"),cant:10},{pid:P("Interruptor"),cant:5},{pid:P("Cableado"),cant:80}],movs:[{id:uid(),fecha:"2026-12-02",tipo:"cobro",monto:900000,det:"Anticipo 50%"},{id:uid(),fecha:"2026-12-03",tipo:"gasto",monto:520000,det:"Cable y breakers"}]},
    {id:uid(),nombre:"Fachada Martínez",cliente:"Luis Martínez",tel:"315 555 9876",estado:"Cotizada",fecha:"2026-12-03",partidas:[{pid:P("Repello / revoque / pañete"),cant:40},{pid:P("Pintura de muros"),cant:40}],movs:[]}]};
+  D.obras.forEach(o=>o.movs.forEach(m=>m.monto=nice(m.monto)));return D;
 }
 let S;try{S=JSON.parse(localStorage.getItem("cotizador-obra-v2"))}catch(e){}
 let NUEVO=false;if(!S||!S.cfg){S=demo();NUEVO=true}
@@ -340,7 +343,7 @@ function inicio(){
   const pend=S.obras.filter(o=>o.estado==="Cotizada").length;
   const viejaCopia=!S.ejemplo&&S.obras.length&&(!S.ultCopia||(Date.now()-new Date(S.ultCopia))>14*864e5);
   app.innerHTML=instBar()+(S.ejemplo?`<div class="exbar"><p><b>Estás viendo un ejemplo.</b><br>Mira cómo funciona y luego empieza con tus datos.</p><button class="btn sm" data-act="welcome">Empezar</button></div>`:viejaCopia?`<div class="exbar"><p><b>Guarda una copia de seguridad.</b><br>Por si cambias o pierdes el celular.</p><button class="btn sm" data-act="gocopia">Guardar</button></div>`:"")+
-  `<div class="hero"><div class="txt"><div class="hl">Te deben en total</div><div class="hb">${money(T.porc)}</div><div class="hs">${act.length} obra${act.length===1?"":"s"} activa${act.length===1?"":"s"} · ${pend} cotización${pend===1?"":"es"} por responder</div></div>${WORKER}</div>
+  `<div class="hero"><div class="txt"><div class="hl">Te deben en total</div><div class="hb">${money(T.porc)}</div><div class="hs">${act.length} obra${act.length===1?"":"s"} activa${act.length===1?"":"s"} · ${pend} ${pend===1?"cotización":"cotizaciones"} por responder</div></div>${WORKER}</div>
   <div class="grid2"><div class="card"><div class="lab">Caja de tus obras</div><div class="num ${T.caja<0?"neg":"pos"}">${money(T.caja)}</div></div><div class="card"><div class="lab">Ganancia prevista</div><div class="num">${money(T.gp)}</div></div></div>
   <div class="sec"><h2>Tus oficios</h2><button data-tab="precios">Ver precios</button></div>
   <div class="ofi">${(OFI_UI.slice(0,4).filter(u=>S.precios.some(x=>x.of===u[0])).length?OFI_UI.slice(0,4).filter(u=>S.precios.some(x=>x.of===u[0])):OFI_UI.slice(0,4)).map(([n,c,b,ic])=>`<button data-ofi="${n}"><span class="ic" style="background:light-dark(${b},${c}33)"><svg viewBox="0 0 24 24" style="stroke:${c}">${ic}</svg></span>${n}</button>`).join("")}</div>
@@ -390,7 +393,7 @@ function cotNum(o){if(!o.num){S.seq=(S.seq||0)+1;o.num=String(S.seq).padStart(4,
 function doc(){
   const o=S.obras.find(x=>x.id===view.obra);const c=calc(o);head("Cotización N° "+cotNum(o),o.nombre,true);
   const f=new Date(),v=new Date(f.getTime()+S.cfg.validez*864e5),L=cotLines(o);
-  app.innerHTML=`<div class="doc"><div class="dh"><div><h2>${esc((S.cfg.negocio||"Mi negocio").toUpperCase())}</h2><div>${esc([S.cfg.nombre,S.cfg.tel,S.cfg.ciudad].filter(Boolean).join(" · "))}</div></div><div class="dn"><small>COTIZACIÓN</small><b>N° ${o.num}</b></div></div>
+  app.innerHTML=`<div class="doc"><div class="dh"><div><h2>${esc((S.cfg.negocio||S.cfg.nombre||"").toUpperCase())}</h2><div>${esc([S.cfg.nombre,S.cfg.tel,S.cfg.ciudad].filter(Boolean).join(" · "))}</div></div><div class="dn"><small>COTIZACIÓN</small><b>N° ${o.num}</b></div></div>
   <div class="dc"><div><small>CLIENTE</small><b>${esc(o.cliente)}</b><span>${esc(o.nombre)}</span>${o.tel?`<span>${esc(o.tel)}</span>`:""}</div><div style="text-align:right"><small>FECHA</small><b>${fdate(f)}</b><small style="margin-top:6px">VÁLIDA HASTA</small><b>${fdate(v)}</b></div></div>
   <div class="scroll"><table><thead><tr><th>#</th><th>Descripción</th><th class="r">Cant.</th><th class="r">P. unit.</th><th class="r">Total</th></tr></thead><tbody>${L.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.n)}</td><td class="r">${l.c} ${esc(l.u)}</td><td class="r">${money(l.pu)}</td><td class="r"><b>${money(l.t)}</b></td></tr>`).join("")}</tbody></table></div>
   <div class="tot"><span>TOTAL</span><span>${money(c.cot)}</span></div>
@@ -399,13 +402,13 @@ function doc(){
   <div class="addrow2"><button class="btn o" data-act="dlpdf">Descargar PDF</button><a class="btn o" href="https://wa.me/${String(o.tel||"").replace(/\D/g,"")}?text=${encodeURIComponent(cotText(o))}" target="_blank" rel="noopener">Enviar como texto</a></div>
   <p class="note" style="margin-top:10px">Al tocar "Enviar PDF" eliges WhatsApp y el chat. Puedes mandártelo a ti mismo (tu número aparece como "Tú") y luego reenviarlo al cliente.</p>`;
 }
-function cotText(o){const c=calc(o),v=new Date(Date.now()+S.cfg.validez*864e5);return `*${S.cfg.negocio}*\nCotización N° ${cotNum(o)} para ${o.cliente}: ${o.nombre}\n\n`+cotLines(o).map(l=>`• ${l.n}: ${l.c} ${l.u} = ${money(l.t)}`).join("\n")+`\n\n*TOTAL: ${money(c.cot)}*\n${matNota(o)}\nVálida hasta ${fdate(v)}.\n${S.cfg.nombre} · ${S.cfg.tel}`}
+function cotText(o){const c=calc(o),v=new Date(Date.now()+S.cfg.validez*864e5);const quien=S.cfg.negocio||S.cfg.nombre;return (quien?`*${quien}*\n`:"")+`Cotización N° ${cotNum(o)} para ${o.cliente}: ${o.nombre}\n\n`+cotLines(o).map(l=>`• ${l.n}: ${l.c} ${l.u} = ${money(l.t)}`).join("\n")+`\n\n*TOTAL: ${money(c.cot)}*\n${matNota(o)}\nVálida hasta ${fdate(v)}.`+([S.cfg.nombre,S.cfg.tel].filter(Boolean).length?"\n"+[S.cfg.nombre,S.cfg.tel].filter(Boolean).join(" · "):"")}
 function pdfMoney(v){return money(v).replace("₡","CRC ").replace("₲","PYG ")}
 function makePDF(o){
   if(!window.jspdf)throw new Error("sin librería");
   const {jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",format:"a4"}),W=210,M=16,INK=[24,28,36],GR=[110,116,128],LN=[214,218,224],c=calc(o),f=new Date(),v=new Date(f.getTime()+S.cfg.validez*864e5);
   const T=(t,x,y,o2)=>d.text(String(t),x,y,o2||{});
-  d.setTextColor(...INK);d.setFont("helvetica","bold");d.setFontSize(17);T((S.cfg.negocio||"Mi negocio"),M,22);
+  d.setTextColor(...INK);d.setFont("helvetica","bold");d.setFontSize(17);T((S.cfg.negocio||S.cfg.nombre||""),M,22);
   d.setFont("helvetica","normal");d.setFontSize(9.5);d.setTextColor(...GR);T([S.cfg.nombre,S.cfg.tel,S.cfg.ciudad].filter(Boolean).join("   |   "),M,28.5);
   d.setTextColor(...INK);d.setFont("helvetica","bold");d.setFontSize(20);T("COTIZACIÓN",W-M,22,{align:"right"});
   d.setFont("helvetica","normal");d.setFontSize(10);d.setTextColor(...GR);T("N° "+cotNum(o),W-M,28.5,{align:"right"});
@@ -574,7 +577,7 @@ document.addEventListener("click",e=>{
   if(a==="impok"){const d=view.impData;closeSheet();return aplicarCopia(d)}
   if(a==="wofi"){t.classList.toggle("on");return}
   if(a==="wstart"){const v=id=>document.getElementById(id).value.trim();const ofs=[...document.querySelectorAll(".wofs button.on")].map(b=>b.dataset.n);S=fresh({nombre:v("w_nom"),negocio:v("w_neg"),tel:v("w_tel"),pais:document.getElementById("w_pais").value,ofs:ofs.length?ofs:OFICIOS});save();cerrarBienvenida();view={tab:"inicio",obra:null,sub:"cot"};render();return toast("¡Listo! Ahora ponle precio a tus trabajos")}
-  if(a==="wdemo"){S=demo();save();cerrarBienvenida();view={tab:"inicio",obra:null,sub:"cot"};return render()}
+  if(a==="wdemo"){S=demo(document.getElementById("w_pais").value);save();cerrarBienvenida();view={tab:"inicio",obra:null,sub:"cot"};return render()}
   if(a==="wimp"){view.impDesde="wel";return elegirArchivo()}
   if(a==="wipe"){if(document.getElementById("conf").value.trim()!=="BORRAR")return toast("Escribe BORRAR");S.obras=[];S.ejemplo=false;save();toast("Obras borradas");view={tab:"inicio",obra:null,sub:"cot"};return render()}
 });
