@@ -249,6 +249,17 @@ nav button.on svg{stroke:var(--pri);fill:var(--tint)}
 .exbar{display:flex;align-items:center;gap:10px;background:var(--tint);border-radius:16px;padding:12px 14px;margin-bottom:14px}
 .exbar p{margin:0;font-size:14px;flex:1;line-height:1.3}
 .exbar .btn{flex:none}
+.instbar{display:flex;align-items:center;gap:12px;background:var(--card);border:1.5px solid var(--pri);border-radius:16px;padding:10px 12px;margin-bottom:14px;box-shadow:var(--sh)}
+.instbar .ii{width:40px;height:40px;border-radius:12px;background:var(--pri);display:grid;place-items:center;flex:none}
+.instbar .ii svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.instbar p{margin:0;flex:1;font-size:14px;line-height:1.25}
+.instbar p small{display:block;color:var(--mut);font-size:12.5px}
+.instbar .btn{flex:none}
+.instok{text-align:center;padding:6px 4px 2px}
+.instok .big{width:72px;height:72px;border-radius:22px;background:var(--grn);display:grid;place-items:center;margin:4px auto 12px}
+.instok .big svg{width:40px;height:40px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.instok h2{font-size:26px;margin:0 0 6px}
+.steps{margin:10px 0 0;padding-left:22px}.steps li{margin:6px 0}
 .bkrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 details summary{cursor:pointer;font-weight:700;padding:6px 0}
 </style>
@@ -321,7 +332,7 @@ function inicio(){
   const T=act.map(calc).reduce((a,c)=>({porc:a.porc+c.porc,caja:a.caja+c.caja,gp:a.gp+c.gp}),{porc:0,caja:0,gp:0});
   const pend=S.obras.filter(o=>o.estado==="Cotizada").length;
   const viejaCopia=!S.ejemplo&&S.obras.length&&(!S.ultCopia||(Date.now()-new Date(S.ultCopia))>14*864e5);
-  app.innerHTML=(S.ejemplo?`<div class="exbar"><p><b>Estás viendo un ejemplo.</b><br>Mira cómo funciona y luego empieza con tus datos.</p><button class="btn sm" data-act="welcome">Empezar</button></div>`:viejaCopia?`<div class="exbar"><p><b>Guarda una copia de seguridad.</b><br>Por si cambias o pierdes el celular.</p><button class="btn sm" data-act="gocopia">Guardar</button></div>`:"")+
+  app.innerHTML=instBar()+(S.ejemplo?`<div class="exbar"><p><b>Estás viendo un ejemplo.</b><br>Mira cómo funciona y luego empieza con tus datos.</p><button class="btn sm" data-act="welcome">Empezar</button></div>`:viejaCopia?`<div class="exbar"><p><b>Guarda una copia de seguridad.</b><br>Por si cambias o pierdes el celular.</p><button class="btn sm" data-act="gocopia">Guardar</button></div>`:"")+
   `<div class="hero"><div class="txt"><div class="hl">Te deben en total</div><div class="hb">${money(T.porc)}</div><div class="hs">${act.length} obra${act.length===1?"":"s"} activa${act.length===1?"":"s"} · ${pend} cotización${pend===1?"":"es"} por responder</div></div>${WORKER}</div>
   <div class="grid2"><div class="card"><div class="lab">Caja de tus obras</div><div class="num ${T.caja<0?"neg":"pos"}">${money(T.caja)}</div></div><div class="card"><div class="lab">Ganancia prevista</div><div class="num">${money(T.gp)}</div></div></div>
   <div class="sec"><h2>Tus oficios</h2><button data-tab="precios">Ver precios</button></div>
@@ -548,6 +559,8 @@ document.addEventListener("click",e=>{
   if(a==="srch"){view.srch=!view.srch;if(!view.srch)view.q="";return render()}
   if(a==="savecfg"){const keys=d.card==="neg"?["negocio","nombre","tel","ciudad","pais"]:["desp","imp","gan","validez","notas"];keys.forEach(k=>S.cfg[k]=view.draft[k]);save();view.dirty[d.card]=false;t.disabled=true;t.className="btn w savebtn saved just";t.textContent="✓ Guardado";toast("Cambios guardados");return}
   if(a==="welcome"){return bienvenida()}
+  if(a==="instalar"){return instalar()}
+  if(a==="instok"){closeSheet();return}
   if(a==="gocopia"){view={tab:"ajustes",obra:null,sub:"cot"};render();setTimeout(()=>document.getElementById("copia")?.scrollIntoView({behavior:"smooth",block:"center"}),80);return}
   if(a==="exportar"){return exportar()}
   if(a==="importar"){view.impDesde="ajustes";return elegirArchivo()}
@@ -585,7 +598,7 @@ function fresh(d){return {ejemplo:false,seq:0,cfg:{negocio:d.negocio,nombre:d.no
   precios:TRABAJOS.filter(t=>t[0]==="General"||d.ofs.includes(t[0])).map(t=>({id:uid(),of:t[0],gr:GRUPOS_D[t[1]]||"Otros",nombre:t[1],und:t[2],mo:0,mat:0})),obras:[]}}
 function bienvenida(){closeSheet();let w=document.getElementById("wel");if(!w){w=document.createElement("div");w.id="wel";document.body.appendChild(w)}
   const pa=S.ejemplo||NUEVO?paisAuto():S.cfg.pais;
-  w.innerHTML=`<div class="wrap"><div class="hero"><div class="txt" style="max-width:64%"><span class="wtag">Bienvenido</span><h1>Cotizador de Obra</h1><p>Cotiza en minutos, envía el PDF por WhatsApp y controla lo que te deben.</p></div>${WORKER}</div>
+  w.innerHTML=`<div class="wrap">${instBar()}<div class="hero"><div class="txt" style="max-width:64%"><span class="wtag">Bienvenido</span><h1>Cotizador de Obra</h1><p>Cotiza en minutos, envía el PDF por WhatsApp y controla lo que te deben.</p></div>${WORKER}</div>
   <div class="card"><h2 class="ch">Cuéntanos de ti</h2><p class="note" style="margin:0">Sale en tus cotizaciones. Si prefieres, déjalo para luego.</p>
   <label for="w_nom">Tu nombre</label><input id="w_nom" autocomplete="name" placeholder="Ej: Carlos Pérez">
   <label for="w_neg">Nombre de tu negocio <span style="font-weight:500">(opcional)</span></label><input id="w_neg" placeholder="Ej: Construcciones Pérez">
@@ -598,6 +611,23 @@ function bienvenida(){closeSheet();let w=document.getElementById("wel");if(!w){w
   <button class="wlink" data-act="wimp">¿Cambiaste de celular? Recupera tus datos</button>
   <p class="note" style="text-align:center;margin:0">Todo se puede cambiar después en Ajustes.</p></div>`;
   w.hidden=false;w.scrollTop=0;document.body.classList.add("noscroll")}
+const PHONE='<svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg>';
+let promptInst=null;
+const esApp=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const yaInst=()=>{try{return localStorage.getItem("cot-inst")==="1"}catch(e){return false}};
+const esIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function instBar(){if(esApp()||yaInst())return "";return `<div class="instbar">${'<span class="ii">'+PHONE+'</span>'}<p><b>Instala la app en tu celular</b><small>Ábrela como cualquier app, sin buscar el link.</small></p><button class="btn sm" data-act="instalar">Instalar</button></div>`}
+function quitarBarras(){document.querySelectorAll(".instbar").forEach(b=>b.remove())}
+async function instalar(){
+  if(promptInst){const e=promptInst;promptInst=null;e.prompt();try{const r=await e.userChoice;if(r.outcome==="accepted")return}catch(x){}return}
+  view.sheet="inst";
+  const pasos=esIOS()?`<li>Toca el botón <b>Compartir</b> (el cuadro con la flecha hacia arriba) abajo en Safari.</li><li>Elige <b>Agregar a inicio</b>.</li><li>Toca <b>Agregar</b>.</li>`
+   :`<li>Toca los <b>3 puntitos ⋮</b> arriba a la derecha de Chrome.</li><li>Elige <b>Instalar app</b> o <b>Agregar a pantalla principal</b>.</li><li>Toca <b>Instalar</b>.</li>`;
+  openSheet(`<div class="shh"><h2>Instalar la app</h2><button class="x" data-act="shclose" aria-label="Cerrar">×</button></div><p style="margin:4px 0 0">Así queda con su ícono en tu celular:</p><ol class="steps">${pasos}</ol><p class="note">Si ya la instalaste, búscala en tu pantalla con el ícono azul <b>Cotizador</b>.</p><p style="margin:12px 0 0"><button class="btn w" data-act="instok">Entendido</button></p>`)}
+function instalada(){try{localStorage.setItem("cot-inst","1")}catch(e){}quitarBarras();view.sheet="inst";
+  openSheet(`<div class="instok"><div class="big"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>¡Tu app ya está instalada!</h2><p style="margin:0">Mira la pantalla de tu celular: ahí está el ícono azul <b>Cotizador</b>.</p><p class="note">Desde ahora ábrela desde ese ícono. Tus datos te esperan ahí.</p><p style="margin:14px 0 0"><button class="btn w" data-act="instok">Entendido</button></p></div>`)}
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();promptInst=e});
+addEventListener("appinstalled",()=>{promptInst=null;instalada()});
 function cerrarBienvenida(){const w=document.getElementById("wel");if(w){w.hidden=true;w.innerHTML=""}document.body.classList.remove("noscroll");NUEVO=false}
 async function exportar(){const data=JSON.stringify({app:"cotizador-obra",v:2,fecha:hoy(),datos:S});const nom="copia-cotizador-"+hoy();
   const fs=[new File([data],nom+".json",{type:"application/json"}),new File([data],nom+".txt",{type:"text/plain"})];
